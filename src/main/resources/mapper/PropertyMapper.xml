@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.mapper.PropertyMapper">
+
+    <!-- 房源结果映射 -->
+    <resultMap id="PropertyResultMap" type="com.example.entity.Property">
+        <id property="id" column="id"/>
+        <result property="ownerId" column="owner_id"/>
+        <result property="title" column="title"/>
+        <result property="description" column="description"/>
+        <result property="propertyType" column="property_type"/>
+        <result property="roomType" column="room_type"/>
+        <result property="area" column="area"/>
+        <result property="maxGuests" column="max_guests"/>
+        <result property="pricePerNight" column="price_per_night"/>
+        <result property="cleaningFee" column="cleaning_fee"/>
+        <result property="securityDeposit" column="security_deposit"/>
+        <result property="address" column="address"/>
+        <result property="city" column="city"/>
+        <result property="district" column="district"/>
+        <result property="checkInTime" column="check_in_time"/>
+        <result property="checkOutTime" column="check_out_time"/>
+        <result property="status" column="status"/>
+        <result property="isVerified" column="is_verified"/>
+        <result property="viewCount" column="view_count"/>
+        <result property="rating" column="rating"/>
+        <result property="reviewCount" column="review_count"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <!-- 新增房源 -->
+    <insert id="insertProperty" parameterType="com.example.entity.Property"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO properties
+        (
+            owner_id,
+            title,
+            description,
+            property_type,
+            room_type,
+            area,
+            max_guests,
+            price_per_night,
+            cleaning_fee,
+            security_deposit,
+            address,
+            city,
+            district,
+            check_in_time,
+            check_out_time,
+            status,
+            is_verified,
+            view_count,
+            rating,
+            review_count,
+            created_at,
+            updated_at
+        )
+        VALUES
+        (
+            #{ownerId},
+            #{title},
+            #{description},
+            #{propertyType},
+            #{roomType},
+            #{area},
+            #{maxGuests},
+            #{pricePerNight},
+            #{cleaningFee},
+            #{securityDeposit},
+            #{address},
+            #{city},
+            #{district},
+            #{checkInTime},
+            #{checkOutTime},
+            #{status},
+            #{isVerified},
+            #{viewCount},
+            #{rating},
+            #{reviewCount},
+            NOW(),
+            NOW()
+        )
+    </insert>
+
+    <!-- 根据ID查询房源 -->
+    <select id="findById" resultMap="PropertyResultMap">
+        SELECT
+            id,
+            owner_id,
+            title,
+            description,
+            property_type,
+            room_type,
+            area,
+            max_guests,
+            price_per_night,
+            cleaning_fee,
+            security_deposit,
+            address,
+            city,
+            district,
+            check_in_time,
+            check_out_time,
+            status,
+            is_verified,
+            view_count,
+            rating,
+            review_count,
+            created_at,
+            updated_at
+        FROM properties
+        WHERE id = #{id}
+    </select>
+
+    <!-- 查询房源列表（简单版：按创建时间倒序，后续可扩展条件与分页） -->
+    <select id="findList" resultMap="PropertyResultMap">
+        SELECT
+            id,
+            owner_id,
+            title,
+            description,
+            property_type,
+            room_type,
+            area,
+            max_guests,
+            price_per_night,
+            cleaning_fee,
+            security_deposit,
+            address,
+            city,
+            district,
+            check_in_time,
+            check_out_time,
+            status,
+            is_verified,
+            view_count,
+            rating,
+            review_count,
+            created_at,
+            updated_at
+        FROM properties
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 按房东查询房源列表 -->
+    <select id="findByOwnerId" resultMap="PropertyResultMap">
+        SELECT
+            id,
+            owner_id,
+            title,
+            description,
+            property_type,
+            room_type,
+            area,
+            max_guests,
+            price_per_night,
+            cleaning_fee,
+            security_deposit,
+            address,
+            city,
+            district,
+            check_in_time,
+            check_out_time,
+            status,
+            is_verified,
+            view_count,
+            rating,
+            review_count,
+            created_at,
+            updated_at
+        FROM properties
+        WHERE owner_id = #{ownerId}
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 更新房源基础信息 -->
+    <update id="updateProperty" parameterType="com.example.entity.Property">
+        UPDATE properties
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="propertyType != null">property_type = #{propertyType},</if>
+            <if test="roomType != null">room_type = #{roomType},</if>
+            <if test="area != null">area = #{area},</if>
+            <if test="maxGuests != null">max_guests = #{maxGuests},</if>
+            <if test="pricePerNight != null">price_per_night = #{pricePerNight},</if>
+            <if test="cleaningFee != null">cleaning_fee = #{cleaningFee},</if>
+            <if test="securityDeposit != null">security_deposit = #{securityDeposit},</if>
+            <if test="address != null">address = #{address},</if>
+            <if test="city != null">city = #{city},</if>
+            <if test="district != null">district = #{district},</if>
+            <if test="checkInTime != null">check_in_time = #{checkInTime},</if>
+            <if test="checkOutTime != null">check_out_time = #{checkOutTime},</if>
+            <if test="status != null">status = #{status},</if>
+            updated_at = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新房源状态 -->
+    <update id="updateStatus">
+        UPDATE properties
+        SET status = #{status}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+</mapper>
+
+

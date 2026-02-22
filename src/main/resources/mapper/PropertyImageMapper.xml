@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.mapper.PropertyImageMapper">
+
+    <resultMap id="PropertyImageResultMap" type="com.example.entity.PropertyImage">
+        <id property="id" column="id"/>
+        <result property="propertyId" column="property_id"/>
+        <result property="imageUrl" column="image_url"/>
+        <result property="imageType" column="image_type"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insertImage" parameterType="com.example.entity.PropertyImage"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO property_images
+        (
+            property_id,
+            image_url,
+            image_type,
+            sort_order,
+            created_at
+        )
+        VALUES
+        (
+            #{propertyId},
+            #{imageUrl},
+            #{imageType},
+            #{sortOrder},
+            NOW()
+        )
+    </insert>
+
+    <delete id="deleteByPropertyId">
+        DELETE FROM property_images WHERE property_id = #{propertyId}
+    </delete>
+
+    <select id="findByPropertyId" resultMap="PropertyImageResultMap">
+        SELECT
+            id,
+            property_id,
+            image_url,
+            image_type,
+            sort_order,
+            created_at
+        FROM property_images
+        WHERE property_id = #{propertyId}
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+</mapper>
+
+
+
+
+
