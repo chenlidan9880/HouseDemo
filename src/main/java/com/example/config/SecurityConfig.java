@@ -4,6 +4,7 @@ import com.example.filter.JwtAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -13,6 +14,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
  * Spring Security 配置类。
@@ -48,10 +52,14 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+            // 先开启并配置 CORS，允许前端跨域预检请求通过
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             // 禁用CSRF（因为使用JWT，不需要CSRF保护）
             .csrf(csrf -> csrf.disable())
             // 配置请求授权
             .authorizeHttpRequests(auth -> auth
+                // 允许所有预检请求（OPTIONS）直接通过，用于跨域
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 // 允许注册、登录和房源查询接口无需认证（游客也可访问房源列表和详情）
                 .requestMatchers(
                         "/api/auth/register",
@@ -70,6 +78,23 @@ public class SecurityConfig {
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         
         return http.build();
+    }
+
+    /**
+     * 全局 CORS 配置，允许前端跨域访问（包含预检 OPTIONS 请求）
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        // 根据需要修改为前端实际域名，例如 http://localhost:5173
+        config.addAllowedOriginPattern("*");
+        config.addAllowedHeader("*");
+        config.addAllowedMethod("*");
+        config.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
     }
 }
 
