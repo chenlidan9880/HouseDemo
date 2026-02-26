@@ -17,7 +17,7 @@
         <result property="maxGuests" column="max_guests"/>
         <result property="pricePerNight" column="price_per_night"/>
         <result property="cleaningFee" column="cleaning_fee"/>
-        <result property="securityDeposit" column="security_deposit"/>
+        <result property="securityDeposit" column="deposit"/>
         <result property="address" column="address"/>
         <result property="city" column="city"/>
         <result property="district" column="district"/>
@@ -35,7 +35,7 @@
     <!-- 新增房源 -->
     <insert id="insertProperty" parameterType="com.example.entity.Property"
             useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO properties
+        INSERT INTO property
         (
             owner_id,
             title,
@@ -46,7 +46,7 @@
             max_guests,
             price_per_night,
             cleaning_fee,
-            security_deposit,
+            deposit,
             address,
             city,
             district,
@@ -100,7 +100,7 @@
             max_guests,
             price_per_night,
             cleaning_fee,
-            security_deposit,
+            deposit,
             address,
             city,
             district,
@@ -113,7 +113,7 @@
             review_count,
             created_at,
             updated_at
-        FROM properties
+        FROM property
         WHERE id = #{id}
     </select>
 
@@ -130,7 +130,7 @@
             max_guests,
             price_per_night,
             cleaning_fee,
-            security_deposit,
+            deposit,
             address,
             city,
             district,
@@ -143,7 +143,7 @@
             review_count,
             created_at,
             updated_at
-        FROM properties
+        FROM property
         ORDER BY created_at DESC
     </select>
 
@@ -160,7 +160,7 @@
             max_guests,
             price_per_night,
             cleaning_fee,
-            security_deposit,
+            deposit,
             address,
             city,
             district,
@@ -173,14 +173,14 @@
             review_count,
             created_at,
             updated_at
-        FROM properties
+        FROM property
         WHERE owner_id = #{ownerId}
         ORDER BY created_at DESC
     </select>
 
     <!-- 更新房源基础信息 -->
     <update id="updateProperty" parameterType="com.example.entity.Property">
-        UPDATE properties
+        UPDATE property
         <set>
             <if test="title != null">title = #{title},</if>
             <if test="description != null">description = #{description},</if>
@@ -190,7 +190,7 @@
             <if test="maxGuests != null">max_guests = #{maxGuests},</if>
             <if test="pricePerNight != null">price_per_night = #{pricePerNight},</if>
             <if test="cleaningFee != null">cleaning_fee = #{cleaningFee},</if>
-            <if test="securityDeposit != null">security_deposit = #{securityDeposit},</if>
+            <if test="securityDeposit != null">deposit = #{securityDeposit},</if>
             <if test="address != null">address = #{address},</if>
             <if test="city != null">city = #{city},</if>
             <if test="district != null">district = #{district},</if>
@@ -204,7 +204,7 @@
 
     <!-- 更新房源状态 -->
     <update id="updateStatus">
-        UPDATE properties
+        UPDATE property
         SET status = #{status}, updated_at = NOW()
         WHERE id = #{id}
     </update>

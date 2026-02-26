@@ -16,7 +16,7 @@
 
     <insert id="insertImage" parameterType="com.example.entity.PropertyImage"
             useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO property_images
+        INSERT INTO property_image
         (
             property_id,
             image_url,
@@ -35,7 +35,7 @@
     </insert>
 
     <delete id="deleteByPropertyId">
-        DELETE FROM property_images WHERE property_id = #{propertyId}
+        DELETE FROM property_image WHERE property_id = #{propertyId}
     </delete>
 
     <select id="findByPropertyId" resultMap="PropertyImageResultMap">
@@ -46,7 +46,7 @@
             image_type,
             sort_order,
             created_at
-        FROM property_images
+        FROM property_image
         WHERE property_id = #{propertyId}
         ORDER BY sort_order ASC, id ASC
     </select>

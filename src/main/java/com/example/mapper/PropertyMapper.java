@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * 房源 MyBatis Mapper
- * 对应表：properties
+ * 对应表：property
  */
 public interface PropertyMapper {
 

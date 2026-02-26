@@ -7,7 +7,7 @@ import java.time.LocalTime;
 import java.time.LocalDateTime;
 
 /**
- * 房源实体类（对应表：properties）
+ * 房源实体类（对应表：property）
  * 只保留当前阶段业务所需的核心字段，后续可以按需要继续扩展
  */
 @Data
@@ -16,7 +16,7 @@ public class Property {
     /** 主键ID */
     private Long id;
 
-    /** 房东用户ID，对应 users.id */
+    /** 房东用户ID，对应 user.id */
     private Long ownerId;
 
     /** 房源标题 */

@@ -29,7 +29,7 @@
             id, username, email, phone, password,
             real_name, id_card, avatar, gender,
             birthday, user_type, status, created_at, updated_at
-        FROM users
+        FROM user
         WHERE username = #{username}
     </select>
 
@@ -39,7 +39,7 @@
             id, username, email, phone, password,
             real_name, id_card, avatar, gender,
             birthday, user_type, status, created_at, updated_at
-        FROM users
+        FROM user
         WHERE email = #{email}
     </select>
 
@@ -49,35 +49,35 @@
             id, username, email, phone, password,
             real_name, id_card, avatar, gender,
             birthday, user_type, status, created_at, updated_at
-        FROM users
+        FROM user
         WHERE phone = #{phone}
     </select>
 
     <!-- 统计用户名数量 -->
     <select id="countByUsername" resultType="int">
         SELECT COUNT(1)
-        FROM users
+        FROM user
         WHERE username = #{username}
     </select>
 
     <!-- 统计邮箱数量 -->
     <select id="countByEmail" resultType="int">
         SELECT COUNT(1)
-        FROM users
+        FROM user
         WHERE email = #{email}
     </select>
 
     <!-- 统计手机号数量 -->
     <select id="countByPhone" resultType="int">
         SELECT COUNT(1)
-        FROM users
+        FROM user
         WHERE phone = #{phone}
     </select>
 
     <!-- 插入用户 -->
     <insert id="insertUser" parameterType="com.example.entity.User"
             useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO users
+        INSERT INTO user
         (
             username,
             email,
@@ -117,13 +117,13 @@
             id, username, email, phone, password,
             real_name, id_card, avatar, gender,
             birthday, user_type, status, created_at, updated_at
-        FROM users
+        FROM user
         WHERE id = #{id}
     </select>
 
     <!-- 更新用户信息 -->
     <update id="updateUser" parameterType="com.example.entity.User">
-        UPDATE users
+        UPDATE user
         SET
             <if test="email != null">email = #{email},</if>
             <if test="phone != null">phone = #{phone},</if>
