@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.ReviewMapper">
+
+    <resultMap id="ReviewResultMap" type="com.example.entity.Review">
+        <id column="id" property="id"/>
+        <result column="booking_id" property="bookingId"/>
+        <result column="property_id" property="propertyId"/>
+        <result column="guest_id" property="guestId"/>
+        <result column="owner_id" property="ownerId"/>
+        <result column="cleanliness_score" property="cleanlinessScore"/>
+        <result column="location_score" property="locationScore"/>
+        <result column="facility_score" property="facilityScore"/>
+        <result column="service_score" property="serviceScore"/>
+        <result column="overall_score" property="overallScore"/>
+        <result column="content" property="content"/>
+        <result column="owner_reply" property="ownerReply"/>
+        <result column="reply_time" property="replyTime"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="guest_username" property="guestUsername"/>
+        <result column="guest_avatar" property="guestAvatar"/>
+        <result column="property_title" property="propertyTitle"/>
+    </resultMap>
+
+    <!-- 插入评价 -->
+    <insert id="insert" parameterType="com.example.entity.Review" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO review (
+            booking_id, property_id, guest_id, owner_id,
+            cleanliness_score, location_score, facility_score, service_score, overall_score,
+            content, status, created_at, updated_at
+        ) VALUES (
+            #{bookingId}, #{propertyId}, #{guestId}, #{ownerId},
+            #{cleanlinessScore}, #{locationScore}, #{facilityScore}, #{serviceScore}, #{overallScore},
+            #{content}, 1, NOW(), NOW()
+        )
+    </insert>
+
+    <!-- 根据ID查询评价 -->
+    <select id="findById" resultMap="ReviewResultMap">
+        SELECT r.*, u.username as guest_username, u.avatar as guest_avatar, p.title as property_title
+        FROM review r
+        LEFT JOIN user u ON r.guest_id = u.id
+        LEFT JOIN property p ON r.property_id = p.id
+        WHERE r.id = #{id} AND r.status = 1
+    </select>
+
+    <!-- 根据预约ID查询评价 -->
+    <select id="findByBookingId" resultMap="ReviewResultMap">
+        SELECT r.*, u.username as guest_username, u.avatar as guest_avatar, p.title as property_title
+        FROM review r
+        LEFT JOIN user u ON r.guest_id = u.id
+        LEFT JOIN property p ON r.property_id = p.id
+        WHERE r.booking_id = #{bookingId} AND r.status = 1
+    </select>
+
+    <!-- 根据房源ID查询评价列表 -->
+    <select id="findByPropertyId" resultMap="ReviewResultMap">
+        SELECT r.*, u.username as guest_username, u.avatar as guest_avatar, p.title as property_title
+        FROM review r
+        LEFT JOIN user u ON r.guest_id = u.id
+        LEFT JOIN property p ON r.property_id = p.id
+        WHERE r.property_id = #{propertyId} AND r.status = 1
+        ORDER BY r.created_at DESC
+    </select>
+
+    <!-- 根据房东ID查询评价列表 -->
+    <select id="findByOwnerId" resultMap="ReviewResultMap">
+        SELECT r.*, u.username as guest_username, u.avatar as guest_avatar, p.title as property_title
+        FROM review r
+        LEFT JOIN user u ON r.guest_id = u.id
+        LEFT JOIN property p ON r.property_id = p.id
+        WHERE r.owner_id = #{ownerId} AND r.status = 1
+        ORDER BY r.created_at DESC
+    </select>
+
+    <!-- 根据租客ID查询评价列表 -->
+    <select id="findByGuestId" resultMap="ReviewResultMap">
+        SELECT r.*, u.username as guest_username, u.avatar as guest_avatar, p.title as property_title
+        FROM review r
+        LEFT JOIN user u ON r.guest_id = u.id
+        LEFT JOIN property p ON r.property_id = p.id
+        WHERE r.guest_id = #{guestId} AND r.status = 1
+        ORDER BY r.created_at DESC
+    </select>
+
+    <!-- 房东回复评价 -->
+    <update id="replyReview">
+        UPDATE review
+        SET owner_reply = #{ownerReply},
+            reply_time = NOW(),
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除评价（软删除） -->
+    <update id="deleteById">
+        UPDATE review
+        SET status = 2,
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 计算房源平均评分 -->
+    <select id="calculateAverageScore" resultType="java.lang.Double">
+        SELECT AVG(overall_score)
+        FROM review
+        WHERE property_id = #{propertyId} AND status = 1
+    </select>
+
+    <!-- 统计房源评价数量 -->
+    <select id="countByPropertyId" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM review
+        WHERE property_id = #{propertyId} AND status = 1
+    </select>
+
+    <!-- 查询所有评价（用于管理员数据管理） -->
+    <select id="selectAllForAdmin" resultMap="ReviewResultMap">
+        SELECT r.*, u.username as guest_username, u.avatar as guest_avatar, p.title as property_title
+        FROM review r
+        LEFT JOIN user u ON r.guest_id = u.id
+        LEFT JOIN property p ON r.property_id = p.id
+        WHERE r.status = 1
+        <if test="minRating != null">
+            AND r.overall_score >= #{minRating}
+        </if>
+        <if test="maxRating != null">
+            AND r.overall_score &lt;= #{maxRating}
+        </if>
+        ORDER BY r.created_at DESC
+    </select>
+
+</mapper>

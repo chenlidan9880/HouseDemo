@@ -64,8 +64,8 @@ public class Property {
     /** 房源状态：1-可租 2-维护中 3-已下架 */
     private Integer status;
 
-    /** 是否已审核通过 */
-    private Boolean isVerified;
+    /** 审核状态：0-待审核 1-审核通过 2-审核驳回 */
+    private Integer isVerified;
 
     /** 浏览量 */
     private Integer viewCount;
@@ -81,6 +81,12 @@ public class Property {
 
     /** 更新时间 */
     private LocalDateTime updatedAt;
+
+    /** 房源图片列表 */
+    private java.util.List<PropertyImage> images;
+
+    /** 封面图URL（用于列表展示） */
+    private String coverImageUrl;
 }
 
 

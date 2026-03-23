@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.CommunityAnswerMapper">
+
+    <resultMap id="AnswerResultMap" type="com.example.entity.CommunityAnswer">
+        <id column="id" property="id"/>
+        <result column="question_id" property="questionId"/>
+        <result column="user_id" property="userId"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="content" property="content"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="is_accepted" property="isAccepted"/>
+        <result column="answer_status" property="answerStatus"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="username" property="username"/>
+        <result column="parent_username" property="parentUsername"/>
+    </resultMap>
+
+    <!-- 插入回答 -->
+    <insert id="insert" parameterType="com.example.entity.CommunityAnswer" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO community_answer (
+            question_id, user_id, parent_id, content,
+            like_count, is_accepted, answer_status, created_at, updated_at
+        ) VALUES (
+            #{questionId}, #{userId}, #{parentId}, #{content},
+            0, 0, #{answerStatus}, NOW(), NOW()
+        )
+    </insert>
+
+    <!-- 根据ID查询回答 -->
+    <select id="findById" resultMap="AnswerResultMap">
+        SELECT a.*, u.username,
+               pu.username as parent_username
+        FROM community_answer a
+        LEFT JOIN user u ON a.user_id = u.id
+        LEFT JOIN community_answer pa ON a.parent_id = pa.id
+        LEFT JOIN user pu ON pa.user_id = pu.id
+        WHERE a.id = #{id}
+    </select>
+
+    <!-- 查询问题的回答列表（已审核通过的） -->
+    <select id="findByQuestionId" resultMap="AnswerResultMap">
+        SELECT a.*, u.username,
+               pu.username as parent_username
+        FROM community_answer a
+        LEFT JOIN user u ON a.user_id = u.id
+        LEFT JOIN community_answer pa ON a.parent_id = pa.id
+        LEFT JOIN user pu ON pa.user_id = pu.id
+        WHERE a.question_id = #{questionId} AND a.answer_status = 1
+        ORDER BY a.is_accepted DESC, a.created_at ASC
+    </select>
+
+    <!-- 查询用户的回答列表 -->
+    <select id="findByUserId" resultMap="AnswerResultMap">
+        SELECT a.*, u.username,
+               pu.username as parent_username
+        FROM community_answer a
+        LEFT JOIN user u ON a.user_id = u.id
+        LEFT JOIN community_answer pa ON a.parent_id = pa.id
+        LEFT JOIN user pu ON pa.user_id = pu.id
+        WHERE a.user_id = #{userId}
+        ORDER BY a.created_at DESC
+    </select>
+
+    <!-- 查询所有回答（管理员用） -->
+    <select id="findAllAnswers" resultMap="AnswerResultMap">
+        SELECT a.*, u.username,
+               pu.username as parent_username
+        FROM community_answer a
+        LEFT JOIN user u ON a.user_id = u.id
+        LEFT JOIN community_answer pa ON a.parent_id = pa.id
+        LEFT JOIN user pu ON pa.user_id = pu.id
+        ORDER BY a.created_at DESC
+    </select>
+
+    <!-- 查询待审核的回答 -->
+    <select id="findPendingAnswers" resultMap="AnswerResultMap">
+        SELECT a.*, u.username,
+               pu.username as parent_username
+        FROM community_answer a
+        LEFT JOIN user u ON a.user_id = u.id
+        LEFT JOIN community_answer pa ON a.parent_id = pa.id
+        LEFT JOIN user pu ON pa.user_id = pu.id
+        WHERE a.answer_status = 3
+        ORDER BY a.created_at DESC
+    </select>
+
+    <!-- 更新回答 -->
+    <update id="update" parameterType="com.example.entity.CommunityAnswer">
+        UPDATE community_answer
+        SET content = #{content},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 审核回答 -->
+    <update id="auditAnswer">
+        UPDATE community_answer
+        SET answer_status = #{status},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除回答 -->
+    <update id="deleteById">
+        UPDATE community_answer
+        SET answer_status = 2,
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 采纳回答 -->
+    <update id="acceptAnswer">
+        UPDATE community_answer
+        SET is_accepted = 1,
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 增加点赞数 -->
+    <update id="incrementLikeCount">
+        UPDATE community_answer
+        SET like_count = like_count + 1
+        WHERE id = #{id}
+    </update>
+
+    <!-- 减少点赞数 -->
+    <update id="decrementLikeCount">
+        UPDATE community_answer
+        SET like_count = GREATEST(like_count - 1, 0)
+        WHERE id = #{id}
+    </update>
+
+    <!-- 取消问题的已采纳状态 -->
+    <update id="cancelAcceptedByQuestionId">
+        UPDATE community_answer
+        SET is_accepted = 0,
+            updated_at = NOW()
+        WHERE question_id = #{questionId} AND is_accepted = 1
+    </update>
+
+</mapper>

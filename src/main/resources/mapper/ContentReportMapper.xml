@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.ContentReportMapper">
+
+    <resultMap id="ReportResultMap" type="com.example.entity.ContentReport">
+        <id column="id" property="id"/>
+        <result column="reporter_id" property="reporterId"/>
+        <result column="target_type" property="targetType"/>
+        <result column="target_id" property="targetId"/>
+        <result column="reason" property="reason"/>
+        <result column="report_type" property="reportType"/>
+        <result column="status" property="status"/>
+        <result column="handler_id" property="handlerId"/>
+        <result column="handle_result" property="handleResult"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="reporter_name" property="reporterName"/>
+        <result column="handler_name" property="handlerName"/>
+        <result column="target_title" property="targetTitle"/>
+        <result column="target_content" property="targetContent"/>
+        <result column="target_author_name" property="targetAuthorName"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.example.entity.ContentReport" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO content_report (
+            reporter_id, target_type, target_id, reason, report_type, status, created_at
+        ) VALUES (
+            #{reporterId}, #{targetType}, #{targetId}, #{reason}, #{reportType}, 0, NOW()
+        )
+    </insert>
+
+    <select id="findById" resultMap="ReportResultMap">
+        SELECT r.*, 
+               u1.username as reporter_name,
+               u2.username as handler_name
+        FROM content_report r
+        LEFT JOIN user u1 ON r.reporter_id = u1.id
+        LEFT JOIN user u2 ON r.handler_id = u2.id
+        WHERE r.id = #{id}
+    </select>
+
+    <select id="findPendingReports" resultMap="ReportResultMap">
+        SELECT r.*, 
+               u1.username as reporter_name,
+               CASE 
+                   WHEN r.target_type = 1 THEN q.title
+                   WHEN r.target_type = 2 THEN LEFT(a.content, 50)
+               END as target_title,
+               CASE 
+                   WHEN r.target_type = 1 THEN q.content
+                   WHEN r.target_type = 2 THEN a.content
+               END as target_content,
+               CASE 
+                   WHEN r.target_type = 1 THEN uq.username
+                   WHEN r.target_type = 2 THEN ua.username
+               END as target_author_name
+        FROM content_report r
+        LEFT JOIN user u1 ON r.reporter_id = u1.id
+        LEFT JOIN community_question q ON r.target_type = 1 AND r.target_id = q.id
+        LEFT JOIN community_answer a ON r.target_type = 2 AND r.target_id = a.id
+        LEFT JOIN user uq ON r.target_type = 1 AND q.user_id = uq.id
+        LEFT JOIN user ua ON r.target_type = 2 AND a.user_id = ua.id
+        WHERE r.status = 0
+        ORDER BY r.created_at DESC
+    </select>
+
+    <select id="findAllReports" resultMap="ReportResultMap">
+        SELECT r.*, 
+               u1.username as reporter_name,
+               u2.username as handler_name,
+               CASE 
+                   WHEN r.target_type = 1 THEN q.title
+                   WHEN r.target_type = 2 THEN LEFT(a.content, 50)
+               END as target_title,
+               CASE 
+                   WHEN r.target_type = 1 THEN q.content
+                   WHEN r.target_type = 2 THEN a.content
+               END as target_content,
+               CASE 
+                   WHEN r.target_type = 1 THEN uq.username
+                   WHEN r.target_type = 2 THEN ua.username
+               END as target_author_name
+        FROM content_report r
+        LEFT JOIN user u1 ON r.reporter_id = u1.id
+        LEFT JOIN user u2 ON r.handler_id = u2.id
+        LEFT JOIN community_question q ON r.target_type = 1 AND r.target_id = q.id
+        LEFT JOIN community_answer a ON r.target_type = 2 AND r.target_id = a.id
+        LEFT JOIN user uq ON r.target_type = 1 AND q.user_id = uq.id
+        LEFT JOIN user ua ON r.target_type = 2 AND a.user_id = ua.id
+        ORDER BY r.created_at DESC
+    </select>
+
+    <select id="findByReporterId" resultMap="ReportResultMap">
+        SELECT r.*, 
+               u1.username as reporter_name,
+               CASE 
+                   WHEN r.target_type = 1 THEN q.title
+                   WHEN r.target_type = 2 THEN LEFT(a.content, 50)
+               END as target_title
+        FROM content_report r
+        LEFT JOIN user u1 ON r.reporter_id = u1.id
+        LEFT JOIN community_question q ON r.target_type = 1 AND r.target_id = q.id
+        LEFT JOIN community_answer a ON r.target_type = 2 AND r.target_id = a.id
+        WHERE r.reporter_id = #{reporterId}
+        ORDER BY r.created_at DESC
+    </select>
+
+    <update id="updateStatus" parameterType="com.example.entity.ContentReport">
+        UPDATE content_report
+        SET status = #{status},
+            handler_id = #{handlerId},
+            handle_result = #{handleResult},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="countByTarget" resultType="int">
+        SELECT COUNT(*) FROM content_report
+        WHERE target_type = #{targetType} AND target_id = #{targetId}
+    </select>
+
+</mapper>

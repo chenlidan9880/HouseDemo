@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.QuestionFavoriteMapper">
+
+    <resultMap id="QuestionFavoriteResultMap" type="com.example.entity.QuestionFavorite">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="question_id" property="questionId"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <!-- 插入收藏记录 -->
+    <insert id="insert" parameterType="com.example.entity.QuestionFavorite" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO question_favorite (user_id, question_id, created_at)
+        VALUES (#{userId}, #{questionId}, NOW())
+    </insert>
+
+    <!-- 删除收藏记录 -->
+    <delete id="delete">
+        DELETE FROM question_favorite
+        WHERE user_id = #{userId} AND question_id = #{questionId}
+    </delete>
+
+    <!-- 查询用户是否收藏 -->
+    <select id="findByUserAndQuestion" resultMap="QuestionFavoriteResultMap">
+        SELECT * FROM question_favorite
+        WHERE user_id = #{userId} AND question_id = #{questionId}
+    </select>
+
+    <!-- 查询用户的收藏列表 -->
+    <select id="findByUserId" resultMap="QuestionFavoriteResultMap">
+        SELECT * FROM question_favorite
+        WHERE user_id = #{userId}
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 查询用户对多个问题的收藏状态 -->
+    <select id="findByUserAndQuestions" resultMap="QuestionFavoriteResultMap">
+        SELECT * FROM question_favorite
+        WHERE user_id = #{userId} AND question_id IN
+        <foreach collection="questionIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <!-- 查询问题的收藏数 -->
+    <select id="countByQuestion" resultType="int">
+        SELECT COUNT(*) FROM question_favorite
+        WHERE question_id = #{questionId}
+    </select>
+
+</mapper>

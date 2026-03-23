@@ -15,6 +15,11 @@ public interface PropertyImageMapper {
     int deleteByPropertyId(@Param("propertyId") Long propertyId);
 
     List<PropertyImage> findByPropertyId(@Param("propertyId") Long propertyId);
+
+    /**
+     * 查询房源的封面图
+     */
+    PropertyImage findCoverImage(@Param("propertyId") Long propertyId);
 }
 
 

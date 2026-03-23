@@ -30,6 +30,12 @@ public class PropertyCreateRequest {
      * 为简化实现，这里用字符串数组）
      */
     private String[] imageUrls;
+
+    /**
+     * 封面图索引，对应imageUrls数组中的索引位置
+     * 默认为0，即第一张图片作为封面
+     */
+    private Integer coverImageIndex = 0;
 }
 
 

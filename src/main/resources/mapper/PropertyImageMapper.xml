@@ -51,6 +51,21 @@
         ORDER BY sort_order ASC, id ASC
     </select>
 
+    <!-- 查询房源封面图 -->
+    <select id="findCoverImage" resultMap="PropertyImageResultMap">
+        SELECT
+            id,
+            property_id,
+            image_url,
+            image_type,
+            sort_order,
+            created_at
+        FROM property_image
+        WHERE property_id = #{propertyId} AND image_type = 2
+        ORDER BY sort_order ASC, id ASC
+        LIMIT 1
+    </select>
+
 </mapper>
 
 

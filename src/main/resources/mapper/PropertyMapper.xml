@@ -209,6 +209,169 @@
         WHERE id = #{id}
     </update>
 
+    <!-- 搜索房源 -->
+    <select id="searchProperties" parameterType="com.example.dto.PropertySearchRequest" resultMap="PropertyResultMap">
+        SELECT
+            id,
+            owner_id,
+            title,
+            description,
+            property_type,
+            room_type,
+            area,
+            max_guests,
+            price_per_night,
+            cleaning_fee,
+            deposit,
+            address,
+            city,
+            district,
+            check_in_time,
+            check_out_time,
+            status,
+            is_verified,
+            view_count,
+            rating,
+            review_count,
+            created_at,
+            updated_at
+        FROM property
+        WHERE status = 1 AND is_verified = 1 <!-- 只显示可租且已审核通过的房源 -->
+        <if test="keyword != null and keyword != ''">
+            AND (title LIKE CONCAT('%', #{keyword}, '%')
+                OR description LIKE CONCAT('%', #{keyword}, '%')
+                OR city LIKE CONCAT('%', #{keyword}, '%')
+                OR district LIKE CONCAT('%', #{keyword}, '%')
+                OR address LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="city != null and city != ''">
+            AND city = #{city}
+        </if>
+        <if test="district != null and district != ''">
+            AND district = #{district}
+        </if>
+        <if test="roomType != null">
+            AND room_type = #{roomType}
+        </if>
+        <if test="propertyType != null">
+            AND property_type = #{propertyType}
+        </if>
+        <if test="minPrice != null and minPrice >= 0">
+            <![CDATA[AND price_per_night >= #{minPrice}]]>
+        </if>
+        <if test="maxPrice != null and maxPrice > 0">
+            <![CDATA[AND price_per_night <= #{maxPrice}]]>
+        </if>
+        <if test="minGuests != null">
+            <![CDATA[AND max_guests >= #{minGuests}]]>
+        </if>
+        <choose>
+            <when test="sortBy == 'price_asc'">
+                ORDER BY price_per_night ASC
+            </when>
+            <when test="sortBy == 'price_desc'">
+                ORDER BY price_per_night DESC
+            </when>
+            <when test="sortBy == 'rating_desc'">
+                ORDER BY CASE WHEN rating IS NULL THEN 1 ELSE 0 END, rating DESC
+            </when>
+            <when test="sortBy == 'created_desc'">
+                ORDER BY created_at DESC
+            </when>
+            <otherwise>
+                ORDER BY created_at DESC
+            </otherwise>
+        </choose>
+        <if test="pageSize != null and offset != null">
+            LIMIT #{pageSize} OFFSET #{offset}
+        </if>
+    </select>
+
+    <!-- 查询待审核的房源列表 -->
+    <select id="findUnverifiedProperties" resultMap="PropertyResultMap">
+        SELECT
+            id,
+            owner_id,
+            title,
+            description,
+            property_type,
+            room_type,
+            area,
+            max_guests,
+            price_per_night,
+            cleaning_fee,
+            deposit,
+            address,
+            city,
+            district,
+            check_in_time,
+            check_out_time,
+            status,
+            is_verified,
+            view_count,
+            rating,
+            review_count,
+            created_at,
+            updated_at
+        FROM property
+        WHERE is_verified = 0
+        ORDER BY created_at DESC
+    </select>
+    
+    <!-- 更新房源审核状态 -->
+    <update id="updateVerificationStatus">
+        UPDATE property
+        SET is_verified = #{isVerified},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 更新房源评分和评价数量 -->
+    <update id="updateRating" parameterType="com.example.entity.Property">
+        UPDATE property
+        SET rating = #{rating},
+            review_count = #{reviewCount},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 查询所有房源（用于数据导出） -->
+    <select id="selectAllForExport" resultMap="PropertyResultMap">
+        SELECT
+            id,
+            owner_id,
+            title,
+            description,
+            property_type,
+            room_type,
+            area,
+            max_guests,
+            price_per_night,
+            cleaning_fee,
+            deposit,
+            address,
+            city,
+            district,
+            check_in_time,
+            check_out_time,
+            status,
+            is_verified,
+            view_count,
+            rating,
+            review_count,
+            created_at,
+            updated_at
+        FROM property
+        WHERE 1=1
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        <if test="city != null and city != ''">
+            AND city = #{city}
+        </if>
+        ORDER BY created_at DESC
+    </select>
+
 </mapper>
 
 

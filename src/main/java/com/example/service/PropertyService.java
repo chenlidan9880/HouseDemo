@@ -2,12 +2,16 @@ package com.example.service;
 
 import com.example.dto.PropertyCreateRequest;
 import com.example.dto.PropertyPricingRequest;
+import com.example.dto.PropertySearchRequest;
 import com.example.dto.PropertyUpdateRequest;
 import com.example.entity.Property;
 import com.example.entity.PropertyImage;
+import com.example.entity.User;
 import com.example.exception.BusinessException;
 import com.example.mapper.PropertyImageMapper;
 import com.example.mapper.PropertyMapper;
+import com.example.service.NotificationService;
+import com.example.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -26,15 +30,29 @@ public class PropertyService {
     @Autowired
     private PropertyImageMapper propertyImageMapper;
 
+    @Autowired
+    private NotificationService notificationService;
+
+    @Autowired
+    private UserService userService;
+
     /**
-     * 查询房源列表（简单版：返回全部或后续可扩展分页）
+     * 查询房源列表（包含封面图）
      */
     public List<Property> getPropertyList() {
-        return propertyMapper.findList();
+        List<Property> properties = propertyMapper.findList();
+        // 为每个房源查询封面图
+        for (Property property : properties) {
+            PropertyImage coverImage = propertyImageMapper.findCoverImage(property.getId());
+            if (coverImage != null) {
+                property.setCoverImageUrl(coverImage.getImageUrl());
+            }
+        }
+        return properties;
     }
 
     /**
-     * 根据ID获取房源详情
+     * 根据ID获取房源详情（包含图片）
      */
     public Property getPropertyById(Long id) {
         if (id == null) {
@@ -44,6 +62,9 @@ public class PropertyService {
         if (property == null) {
             throw new BusinessException("房源不存在");
         }
+        // 查询并设置房源图片
+        List<PropertyImage> images = propertyImageMapper.findByPropertyId(id);
+        property.setImages(images);
         return property;
     }
 
@@ -81,9 +102,9 @@ public class PropertyService {
         if (request.getCheckOutTime() != null) {
             property.setCheckOutTime(LocalTime.parse(request.getCheckOutTime()));
         }
-        // 新增房源默认为“待上架”状态：3-已下架 / 待上架
+        // 新增房源默认为"待上架"状态：3-已下架 / 待上架
         property.setStatus(3);
-        property.setIsVerified(false);
+        property.setIsVerified(0);
         property.setViewCount(0);
         property.setRating(null);
         property.setReviewCount(0);
@@ -96,6 +117,8 @@ public class PropertyService {
         // 保存图片（如果有）
         if (request.getImageUrls() != null) {
             int sort = 0;
+            // 获取封面图索引，默认为0
+            int coverIndex = request.getCoverImageIndex() != null ? request.getCoverImageIndex() : 0;
             for (String url : request.getImageUrls()) {
                 if (url == null || url.trim().isEmpty()) {
                     continue;
@@ -103,13 +126,31 @@ public class PropertyService {
                 PropertyImage image = new PropertyImage();
                 image.setPropertyId(property.getId());
                 image.setImageUrl(url.trim());
-                image.setImageType(sort == 0 ? 2 : 1); // 第一张作为封面
+                // 根据封面图索引设置图片类型
+                image.setImageType(sort == coverIndex ? 2 : 1);
                 image.setSortOrder(sort++);
                 propertyImageMapper.insertImage(image);
             }
         }
 
-        return propertyMapper.findById(property.getId());
+        Property createdProperty = propertyMapper.findById(property.getId());
+        
+        // 通知管理员审核新房源
+        try {
+            List<User> admins = userService.getAdmins();
+            for (User admin : admins) {
+                notificationService.sendPropertyAuditNotification(
+                        admin.getId(),
+                        createdProperty.getId(),
+                        createdProperty.getTitle()
+                );
+            }
+        } catch (Exception e) {
+            // 记录日志，不影响主流程
+            e.printStackTrace();
+        }
+        
+        return createdProperty;
     }
 
     /**
@@ -214,6 +255,85 @@ public class PropertyService {
             throw new BusinessException("更新房源价格失败");
         }
         return propertyMapper.findById(propertyId);
+    }
+
+    /**
+     * 搜索房源（包含封面图）
+     */
+    public List<Property> searchProperties(PropertySearchRequest request) {
+        // 计算分页偏移量，避免在XML中进行数学运算
+        if (request.getPage() != null && request.getPageSize() != null) {
+            long offset = (request.getPage() - 1) * request.getPageSize();
+            request.setOffset(offset);
+        }
+        List<Property> properties = propertyMapper.searchProperties(request);
+        // 为每个房源查询封面图
+        for (Property property : properties) {
+            PropertyImage coverImage = propertyImageMapper.findCoverImage(property.getId());
+            if (coverImage != null) {
+                property.setCoverImageUrl(coverImage.getImageUrl());
+            }
+        }
+        return properties;
+    }
+    
+    /**
+     * 管理员：获取待审核的房源列表
+     */
+    public List<Property> getUnverifiedProperties() {
+        return propertyMapper.findUnverifiedProperties();
+    }
+    
+    /**
+     * 管理员：审核房源
+     * @param propertyId 房源ID
+     * @param isVerified 审核状态：1-审核通过 2-审核驳回
+     */
+    public void verifyProperty(Long propertyId, Integer isVerified) {
+        Property property = propertyMapper.findById(propertyId);
+        if (property == null) {
+            throw new BusinessException("房源不存在");
+        }
+        if (isVerified != 1 && isVerified != 2) {
+            throw new BusinessException("审核状态无效");
+        }
+        int rows = propertyMapper.updateVerificationStatus(propertyId, isVerified);
+        if (rows <= 0) {
+            throw new BusinessException("审核房源失败");
+        }
+        // 审核通过后自动上架
+        if (isVerified == 1) {
+            property.setStatus(1);
+            propertyMapper.updateProperty(property);
+        }
+    }
+
+    // ==================== 数据管理功能（管理员）====================
+
+    /**
+     * 获取房源列表（用于管理员数据管理）
+     */
+    public List<Property> getPropertyListForAdmin(Integer status, String city) {
+        return propertyMapper.selectAllForExport(status, city);
+    }
+
+    /**
+     * 批量更新房源状态
+     */
+    public void batchUpdateStatus(List<Long> propertyIds, Integer status) {
+        if (propertyIds == null || propertyIds.isEmpty()) {
+            throw new BusinessException("房源ID列表不能为空");
+        }
+        for (Long propertyId : propertyIds) {
+            Property property = propertyMapper.findById(propertyId);
+            if (property == null) {
+                throw new BusinessException("房源不存在: " + propertyId);
+            }
+            int rows = propertyMapper.updateStatus(propertyId, status);
+            if (rows <= 0) {
+                throw new BusinessException("更新房源状态失败: " + propertyId);
+            }
+        }
     }
 }
 

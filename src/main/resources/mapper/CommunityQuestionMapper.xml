@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.CommunityQuestionMapper">
+
+    <resultMap id="QuestionResultMap" type="com.example.entity.CommunityQuestion">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="question_status" property="questionStatus"/>
+        <result column="is_resolved" property="isResolved"/>
+        <result column="view_count" property="viewCount"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="answer_count" property="answerCount"/>
+        <result column="is_pinned" property="isPinned"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="username" property="username"/>
+        <result column="category_name" property="categoryName"/>
+        <result column="reject_reason" property="rejectReason"/>
+    </resultMap>
+
+    <!-- 插入问题 -->
+    <insert id="insert" parameterType="com.example.entity.CommunityQuestion" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO community_question (
+            user_id, category_id, title, content, question_status,
+            is_resolved, view_count, like_count, answer_count, is_pinned,
+            created_at, updated_at
+        ) VALUES (
+            #{userId}, #{categoryId}, #{title}, #{content}, #{questionStatus},
+            0, 0, 0, 0, 0,
+            NOW(), NOW()
+        )
+    </insert>
+
+    <!-- 根据ID查询问题 -->
+    <select id="findById" resultMap="QuestionResultMap">
+        SELECT q.*, u.username, c.name as category_name
+        FROM community_question q
+        LEFT JOIN user u ON q.user_id = u.id
+        LEFT JOIN question_category c ON q.category_id = c.id
+        WHERE q.id = #{id}
+    </select>
+
+    <!-- 查询已发布的问题列表 -->
+    <select id="findPublishedQuestions" resultMap="QuestionResultMap">
+        SELECT q.*, u.username, c.name as category_name
+        FROM community_question q
+        LEFT JOIN user u ON q.user_id = u.id
+        LEFT JOIN question_category c ON q.category_id = c.id
+        WHERE q.question_status = 1
+        <if test="categoryId != null">
+            AND q.category_id = #{categoryId}
+        </if>
+        ORDER BY q.is_pinned DESC, q.created_at DESC
+    </select>
+
+    <!-- 查询所有问题（管理员用） -->
+    <select id="findAllQuestions" resultMap="QuestionResultMap">
+        SELECT q.*, u.username, c.name as category_name
+        FROM community_question q
+        LEFT JOIN user u ON q.user_id = u.id
+        LEFT JOIN question_category c ON q.category_id = c.id
+        ORDER BY q.created_at DESC
+    </select>
+
+    <!-- 查询待审核的问题 -->
+    <select id="findPendingQuestions" resultMap="QuestionResultMap">
+        SELECT q.*, u.username, c.name as category_name
+        FROM community_question q
+        LEFT JOIN user u ON q.user_id = u.id
+        LEFT JOIN question_category c ON q.category_id = c.id
+        WHERE q.question_status = 3
+        ORDER BY q.created_at DESC
+    </select>
+
+    <!-- 查询用户的问题列表 -->
+    <select id="findByUserId" resultMap="QuestionResultMap">
+        SELECT q.*, u.username, c.name as category_name
+        FROM community_question q
+        LEFT JOIN user u ON q.user_id = u.id
+        LEFT JOIN question_category c ON q.category_id = c.id
+        WHERE q.user_id = #{userId}
+        ORDER BY q.created_at DESC
+    </select>
+
+    <!-- 更新问题 -->
+    <update id="update" parameterType="com.example.entity.CommunityQuestion">
+        UPDATE community_question
+        SET title = #{title},
+            content = #{content},
+            category_id = #{categoryId},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 审核问题 -->
+    <update id="auditQuestion">
+        UPDATE community_question
+        SET question_status = #{status},
+            reject_reason = #{rejectReason},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除问题 -->
+    <update id="deleteById">
+        UPDATE community_question
+        SET question_status = 2,
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 置顶/取消置顶问题 -->
+    <update id="updatePinnedStatus">
+        UPDATE community_question
+        SET is_pinned = #{isPinned},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 增加浏览量 -->
+    <update id="incrementViewCount">
+        UPDATE community_question
+        SET view_count = view_count + 1
+        WHERE id = #{id}
+    </update>
+
+    <!-- 增加回答数 -->
+    <update id="incrementAnswerCount">
+        UPDATE community_question
+        SET answer_count = answer_count + 1
+        WHERE id = #{id}
+    </update>
+
+    <!-- 查询置顶问题 -->
+    <select id="findPinnedQuestions" resultMap="QuestionResultMap">
+        SELECT q.*, u.username, c.name as category_name
+        FROM community_question q
+        LEFT JOIN user u ON q.user_id = u.id
+        LEFT JOIN question_category c ON q.category_id = c.id
+        WHERE q.is_pinned = 1 AND q.question_status = 1
+        ORDER BY q.created_at DESC
+    </select>
+
+    <!-- 统计分类下的问题数量 -->
+    <select id="countByCategoryId" resultType="int">
+        SELECT COUNT(*)
+        FROM community_question
+        WHERE category_id = #{categoryId}
+    </select>
+
+    <!-- 增加点赞数 -->
+    <update id="incrementLikeCount">
+        UPDATE community_question
+        SET like_count = like_count + 1
+        WHERE id = #{id}
+    </update>
+
+    <!-- 减少点赞数 -->
+    <update id="decrementLikeCount">
+        UPDATE community_question
+        SET like_count = GREATEST(like_count - 1, 0)
+        WHERE id = #{id}
+    </update>
+
+</mapper>

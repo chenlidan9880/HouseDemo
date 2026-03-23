@@ -213,6 +213,35 @@ src/main/java/com/example/
     └── JwtUtil.java                 # JWT工具类
 ```
 
+## 环境配置
+
+### 1. 数据库配置
+请确保 `application.properties` 中的数据库配置正确。
+
+### 2. 阿里云 OSS 配置（使用 .env 文件）
+
+为了安全地管理敏感信息（如 AccessKey），项目使用 `.env` 文件来存储配置，该文件不会被提交到 Git。
+
+**配置步骤：**
+
+1. 在项目根目录（`houseDemo/`）下创建 `.env` 文件
+2. 复制 `.env.example` 文件的内容到 `.env` 文件
+3. 填入您的实际配置值：
+
+```env
+# 阿里云 OSS 配置
+ALIYUN_OSS_ENDPOINT=oss-cn-shenzhen.aliyuncs.com
+ALIYUN_OSS_BUCKET_NAME=house-demo-images
+ALIYUN_OSS_ACCESS_KEY_ID=your-access-key-id
+ALIYUN_OSS_ACCESS_KEY_SECRET=your-access-key-secret
+ALIYUN_OSS_DIR=houses/
+```
+
+**重要提示：**
+- `.env` 文件已添加到 `.gitignore`，不会被提交到 Git
+- `.env.example` 文件是模板文件，可以提交到 Git
+- 请勿将包含真实密钥的 `.env` 文件提交到代码仓库
+
 ## 注意事项
 
 1. **数据库配置**：请确保 `application.properties` 中的数据库配置正确
@@ -220,6 +249,7 @@ src/main/java/com/example/
 3. **密码加密**：使用BCrypt加密，安全性高
 4. **跨域配置**：已配置允许所有来源，生产环境请限制
 5. **用户状态**：注册后用户状态默认为1（正常），可设置为3（待审核）
+6. **OSS配置**：必须创建 `.env` 文件并配置阿里云 OSS 的 AccessKey，否则文件上传功能将无法使用
 
 ## 下一步开发建议
 

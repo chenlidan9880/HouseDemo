@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.ComplaintMapper">
+
+    <resultMap id="ComplaintResultMap" type="com.example.entity.Complaint">
+        <id column="id" property="id"/>
+        <result column="booking_id" property="bookingId"/>
+        <result column="property_id" property="propertyId"/>
+        <result column="guest_id" property="guestId"/>
+        <result column="owner_id" property="ownerId"/>
+        <result column="complaint_type" property="complaintType"/>
+        <result column="content" property="content"/>
+        <result column="proof_images" property="proofImages"/>
+        <result column="status" property="status"/>
+        <result column="admin_id" property="adminId"/>
+        <result column="handle_result" property="handleResult"/>
+        <result column="reject_reason" property="rejectReason"/>
+        <result column="handled_at" property="handledAt"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="guest_username" property="guestUsername"/>
+        <result column="owner_username" property="ownerUsername"/>
+        <result column="property_title" property="propertyTitle"/>
+        <result column="admin_username" property="adminUsername"/>
+    </resultMap>
+
+    <!-- 插入投诉 -->
+    <insert id="insert" parameterType="com.example.entity.Complaint" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO complaint (
+            booking_id, property_id, guest_id, owner_id,
+            complaint_type, content, proof_images, status, created_at, updated_at
+        ) VALUES (
+            #{bookingId}, #{propertyId}, #{guestId}, #{ownerId},
+            #{complaintType}, #{content}, #{proofImages}, 0, NOW(), NOW()
+        )
+    </insert>
+
+    <!-- 根据ID查询投诉 -->
+    <select id="findById" resultMap="ComplaintResultMap">
+        SELECT c.*,
+               g.username as guest_username,
+               o.username as owner_username,
+               p.title as property_title,
+               a.username as admin_username
+        FROM complaint c
+        LEFT JOIN user g ON c.guest_id = g.id
+        LEFT JOIN user o ON c.owner_id = o.id
+        LEFT JOIN property p ON c.property_id = p.id
+        LEFT JOIN user a ON c.admin_id = a.id
+        WHERE c.id = #{id}
+    </select>
+
+    <!-- 根据预约ID查询投诉 -->
+    <select id="findByBookingId" resultMap="ComplaintResultMap">
+        SELECT c.*,
+               g.username as guest_username,
+               o.username as owner_username,
+               p.title as property_title,
+               a.username as admin_username
+        FROM complaint c
+        LEFT JOIN user g ON c.guest_id = g.id
+        LEFT JOIN user o ON c.owner_id = o.id
+        LEFT JOIN property p ON c.property_id = p.id
+        LEFT JOIN user a ON c.admin_id = a.id
+        WHERE c.booking_id = #{bookingId}
+    </select>
+
+    <!-- 查询租客的投诉列表 -->
+    <select id="findByGuestId" resultMap="ComplaintResultMap">
+        SELECT c.*,
+               g.username as guest_username,
+               o.username as owner_username,
+               p.title as property_title,
+               a.username as admin_username
+        FROM complaint c
+        LEFT JOIN user g ON c.guest_id = g.id
+        LEFT JOIN user o ON c.owner_id = o.id
+        LEFT JOIN property p ON c.property_id = p.id
+        LEFT JOIN user a ON c.admin_id = a.id
+        WHERE c.guest_id = #{guestId}
+        ORDER BY c.created_at DESC
+    </select>
+
+    <!-- 查询房东的投诉列表 -->
+    <select id="findByOwnerId" resultMap="ComplaintResultMap">
+        SELECT c.*,
+               g.username as guest_username,
+               o.username as owner_username,
+               p.title as property_title,
+               a.username as admin_username
+        FROM complaint c
+        LEFT JOIN user g ON c.guest_id = g.id
+        LEFT JOIN user o ON c.owner_id = o.id
+        LEFT JOIN property p ON c.property_id = p.id
+        LEFT JOIN user a ON c.admin_id = a.id
+        WHERE c.owner_id = #{ownerId}
+        ORDER BY c.created_at DESC
+    </select>
+
+    <!-- 查询待处理的投诉列表 -->
+    <select id="findPendingComplaints" resultMap="ComplaintResultMap">
+        SELECT c.*,
+               g.username as guest_username,
+               o.username as owner_username,
+               p.title as property_title,
+               a.username as admin_username
+        FROM complaint c
+        LEFT JOIN user g ON c.guest_id = g.id
+        LEFT JOIN user o ON c.owner_id = o.id
+        LEFT JOIN property p ON c.property_id = p.id
+        LEFT JOIN user a ON c.admin_id = a.id
+        WHERE c.status = 0
+        ORDER BY c.created_at DESC
+    </select>
+
+    <!-- 查询所有投诉列表 -->
+    <select id="findAllComplaints" resultMap="ComplaintResultMap">
+        SELECT c.*,
+               g.username as guest_username,
+               o.username as owner_username,
+               p.title as property_title,
+               a.username as admin_username
+        FROM complaint c
+        LEFT JOIN user g ON c.guest_id = g.id
+        LEFT JOIN user o ON c.owner_id = o.id
+        LEFT JOIN property p ON c.property_id = p.id
+        LEFT JOIN user a ON c.admin_id = a.id
+        ORDER BY c.created_at DESC
+    </select>
+
+    <!-- 处理投诉 -->
+    <update id="handleComplaint">
+        UPDATE complaint
+        SET admin_id = #{adminId},
+            handle_result = #{handleResult},
+            status = #{status},
+            handled_at = NOW(),
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新投诉状态 -->
+    <update id="updateStatus">
+        UPDATE complaint
+        SET status = #{status},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

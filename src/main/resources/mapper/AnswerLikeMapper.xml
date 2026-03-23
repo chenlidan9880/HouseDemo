@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.AnswerLikeMapper">
+
+    <resultMap id="AnswerLikeResultMap" type="com.example.entity.AnswerLike">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="answer_id" property="answerId"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <!-- 插入点赞记录 -->
+    <insert id="insert" parameterType="com.example.entity.AnswerLike" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO answer_like (user_id, answer_id, created_at)
+        VALUES (#{userId}, #{answerId}, NOW())
+    </insert>
+
+    <!-- 删除点赞记录 -->
+    <delete id="delete">
+        DELETE FROM answer_like
+        WHERE user_id = #{userId} AND answer_id = #{answerId}
+    </delete>
+
+    <!-- 查询用户是否点赞 -->
+    <select id="findByUserAndAnswer" resultMap="AnswerLikeResultMap">
+        SELECT * FROM answer_like
+        WHERE user_id = #{userId} AND answer_id = #{answerId}
+    </select>
+
+    <!-- 查询用户对多个回答的点赞状态 -->
+    <select id="findByUserAndAnswers" resultMap="AnswerLikeResultMap">
+        SELECT * FROM answer_like
+        WHERE user_id = #{userId} AND answer_id IN
+        <foreach collection="answerIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <!-- 查询回答的点赞数 -->
+    <select id="countByAnswer" resultType="int">
+        SELECT COUNT(*) FROM answer_like
+        WHERE answer_id = #{answerId}
+    </select>
+
+</mapper>

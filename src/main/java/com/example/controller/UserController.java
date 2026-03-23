@@ -63,6 +63,33 @@ public class UserController {
     }
     
     /**
+     * 根据用户ID获取用户信息
+     */
+    @GetMapping("/{userId}")
+    public ResponseEntity<ApiResponse<UserInfoResponse>> getUserById(
+            @PathVariable Long userId,
+            Authentication authentication) {
+        try {
+            // 验证当前用户是否登录
+            User currentUser = SecurityUtils.getCurrentUser(authentication);
+            if (currentUser == null) {
+                return ResponseEntity.badRequest().body(ApiResponse.error("未登录或认证信息无效"));
+            }
+            
+            // 获取目标用户信息
+            User user = userService.getUserById(userId);
+            if (user == null) {
+                return ResponseEntity.badRequest().body(ApiResponse.error("用户不存在"));
+            }
+            
+            UserInfoResponse response = convertToUserInfoResponse(user);
+            return ResponseEntity.ok(ApiResponse.success("获取成功", response));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
+    
+    /**
      * 将User实体转换为UserInfoResponse DTO
      */
     private UserInfoResponse convertToUserInfoResponse(User user) {

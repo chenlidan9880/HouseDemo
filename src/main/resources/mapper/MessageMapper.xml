@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.mapper.MessageMapper">
+
+    <resultMap id="MessageResultMap" type="com.example.entity.Message">
+        <id property="id" column="id"/>
+        <result property="senderId" column="sender_id"/>
+        <result property="receiverId" column="receiver_id"/>
+        <result property="propertyId" column="property_id"/>
+        <result property="content" column="content"/>
+        <result property="status" column="status"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="type" column="type"/>
+        <result property="relatedId" column="related_id"/>
+        <result property="relatedType" column="related_type"/>
+        <result property="title" column="title"/>
+    </resultMap>
+
+    <resultMap id="MessageDetailResultMap" type="com.example.entity.Message" extends="MessageResultMap">
+        <result property="senderUsername" column="sender_username"/>
+        <result property="senderAvatar" column="sender_avatar"/>
+        <result property="receiverUsername" column="receiver_username"/>
+        <result property="propertyTitle" column="property_title"/>
+    </resultMap>
+
+    <insert id="insertMessage" parameterType="com.example.entity.Message"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO message
+        (
+            sender_id,
+            receiver_id,
+            property_id,
+            content,
+            status,
+            type,
+            related_id,
+            related_type,
+            title,
+            created_at,
+            updated_at
+        )
+        VALUES
+        (
+            #{senderId},
+            #{receiverId},
+            #{propertyId},
+            #{content},
+            #{status},
+            #{type},
+            #{relatedId},
+            #{relatedType},
+            #{title},
+            NOW(),
+            NOW()
+        )
+    </insert>
+
+    <select id="findById" resultMap="MessageDetailResultMap">
+        SELECT 
+            m.id,
+            m.sender_id,
+            m.receiver_id,
+            m.property_id,
+            m.content,
+            m.status,
+            m.type,
+            m.related_id,
+            m.related_type,
+            m.title,
+            m.created_at,
+            m.updated_at,
+            u1.username as sender_username,
+            u1.avatar as sender_avatar,
+            u2.username as receiver_username,
+            p.title as property_title
+        FROM message m
+        LEFT JOIN user u1 ON m.sender_id = u1.id
+        LEFT JOIN user u2 ON m.receiver_id = u2.id
+        LEFT JOIN property p ON m.property_id = p.id
+        WHERE m.id = #{id}
+    </select>
+
+    <select id="findByReceiverId" resultMap="MessageDetailResultMap">
+        SELECT 
+            m.id,
+            m.sender_id,
+            m.receiver_id,
+            m.property_id,
+            m.content,
+            m.status,
+            m.type,
+            m.related_id,
+            m.related_type,
+            m.title,
+            m.created_at,
+            m.updated_at,
+            u1.username as sender_username,
+            u1.avatar as sender_avatar,
+            u2.username as receiver_username,
+            p.title as property_title
+        FROM message m
+        LEFT JOIN user u1 ON m.sender_id = u1.id
+        LEFT JOIN user u2 ON m.receiver_id = u2.id
+        LEFT JOIN property p ON m.property_id = p.id
+        WHERE m.receiver_id = #{receiverId}
+        ORDER BY m.created_at DESC
+    </select>
+
+    <select id="findBySenderId" resultMap="MessageDetailResultMap">
+        SELECT 
+            m.id,
+            m.sender_id,
+            m.receiver_id,
+            m.property_id,
+            m.content,
+            m.status,
+            m.type,
+            m.related_id,
+            m.related_type,
+            m.title,
+            m.created_at,
+            m.updated_at,
+            u1.username as sender_username,
+            u1.avatar as sender_avatar,
+            u2.username as receiver_username,
+            p.title as property_title
+        FROM message m
+        LEFT JOIN user u1 ON m.sender_id = u1.id
+        LEFT JOIN user u2 ON m.receiver_id = u2.id
+        LEFT JOIN property p ON m.property_id = p.id
+        WHERE m.sender_id = #{senderId}
+        ORDER BY m.created_at DESC
+    </select>
+
+    <select id="findAllByUserId" resultMap="MessageDetailResultMap">
+        SELECT 
+            m.id,
+            m.sender_id,
+            m.receiver_id,
+            m.property_id,
+            m.content,
+            m.status,
+            m.type,
+            m.related_id,
+            m.related_type,
+            m.title,
+            m.created_at,
+            m.updated_at,
+            u1.username as sender_username,
+            u1.avatar as sender_avatar,
+            u2.username as receiver_username,
+            p.title as property_title
+        FROM message m
+        LEFT JOIN user u1 ON m.sender_id = u1.id
+        LEFT JOIN user u2 ON m.receiver_id = u2.id
+        LEFT JOIN property p ON m.property_id = p.id
+        WHERE m.sender_id = #{userId} OR m.receiver_id = #{userId}
+        ORDER BY m.created_at DESC
+    </select>
+
+    <select id="findByReceiverIdAndType" resultMap="MessageDetailResultMap">
+        SELECT 
+            m.id,
+            m.sender_id,
+            m.receiver_id,
+            m.property_id,
+            m.content,
+            m.status,
+            m.type,
+            m.related_id,
+            m.related_type,
+            m.title,
+            m.created_at,
+            m.updated_at,
+            u1.username as sender_username,
+            u1.avatar as sender_avatar,
+            u2.username as receiver_username,
+            p.title as property_title
+        FROM message m
+        LEFT JOIN user u1 ON m.sender_id = u1.id
+        LEFT JOIN user u2 ON m.receiver_id = u2.id
+        LEFT JOIN property p ON m.property_id = p.id
+        WHERE m.receiver_id = #{receiverId} AND m.type = #{type}
+        ORDER BY m.created_at DESC
+    </select>
+
+    <update id="updateStatus">
+        UPDATE message
+        SET status = #{status}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateAllStatus">
+        UPDATE message
+        SET status = #{status}, updated_at = NOW()
+        WHERE receiver_id = #{userId} AND sender_id = #{partnerId} AND status = 0
+    </update>
+
+    <update id="markAllAsReadByUserId">
+        UPDATE message
+        SET status = 1, updated_at = NOW()
+        WHERE receiver_id = #{userId} AND status = 0
+    </update>
+
+    <select id="findBySenderIdAndReceiverId" resultMap="MessageDetailResultMap">
+        SELECT 
+            m.id,
+            m.sender_id,
+            m.receiver_id,
+            m.property_id,
+            m.content,
+            m.status,
+            m.type,
+            m.related_id,
+            m.related_type,
+            m.title,
+            m.created_at,
+            m.updated_at,
+            u1.username as sender_username,
+            u1.avatar as sender_avatar,
+            u2.username as receiver_username,
+            p.title as property_title
+        FROM message m
+        LEFT JOIN user u1 ON m.sender_id = u1.id
+        LEFT JOIN user u2 ON m.receiver_id = u2.id
+        LEFT JOIN property p ON m.property_id = p.id
+        WHERE (m.sender_id = #{senderId} AND m.receiver_id = #{receiverId})
+           OR (m.sender_id = #{receiverId} AND m.receiver_id = #{senderId})
+        ORDER BY m.created_at ASC
+    </select>
+
+    <select id="countUnreadByReceiverId" resultType="int">
+        SELECT COUNT(*)
+        FROM message
+        WHERE receiver_id = #{receiverId} AND status = 0
+    </select>
+
+    <select id="countUnreadMessages" resultType="int">
+        SELECT COUNT(*)
+        FROM message
+        WHERE receiver_id = #{userId} AND sender_id = #{partnerId} AND status = 0
+    </select>
+
+    <select id="countUnreadByType" resultType="int">
+        SELECT COUNT(*)
+        FROM message
+        WHERE receiver_id = #{receiverId} AND type = #{type} AND status = 0
+    </select>
+
+    <delete id="deleteById">
+        DELETE FROM message WHERE id = #{id}
+    </delete>
+
+</mapper>

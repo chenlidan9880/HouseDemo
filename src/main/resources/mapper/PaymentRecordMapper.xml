@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.PaymentRecordMapper">
+    
+    <!-- 支付记录结果映射 -->
+    <resultMap id="PaymentRecordResultMap" type="com.example.entity.PaymentRecord">
+        <id column="id" property="id" />
+        <result column="booking_id" property="bookingId" />
+        <result column="user_id" property="userId" />
+        <result column="amount" property="amount" />
+        <result column="payment_method" property="paymentMethod" />
+        <result column="transaction_id" property="transactionId" />
+        <result column="refund_reason" property="refundReason" />
+        <result column="refund_reason_type" property="refundReasonType" />
+        <result column="proof_material_url" property="proofMaterialUrl" />
+        <result column="is_force_majeure" property="isForceMajeure" />
+        <result column="penalty_amount" property="penaltyAmount" />
+        <result column="refund_detail" property="refundDetail" />
+        <result column="status" property="status" />
+        <result column="payment_time" property="paymentTime" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+    
+    <!-- 插入支付记录 -->
+    <insert id="insertPayment" parameterType="com.example.entity.PaymentRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO payment_record (
+            booking_id,
+            user_id,
+            amount,
+            payment_method,
+            transaction_id,
+            status,
+            payment_time,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{bookingId},
+            #{userId},
+            #{amount},
+            #{paymentMethod},
+            #{transactionId},
+            #{status},
+            #{paymentTime},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+    
+    <!-- 插入退款记录 -->
+    <insert id="insertRefund" parameterType="com.example.entity.PaymentRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO payment_record (
+            booking_id,
+            user_id,
+            amount,
+            payment_method,
+            transaction_id,
+            refund_reason,
+            refund_reason_type,
+            proof_material_url,
+            is_force_majeure,
+            penalty_amount,
+            refund_detail,
+            status,
+            payment_time,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{bookingId},
+            #{userId},
+            #{amount},
+            #{paymentMethod},
+            #{transactionId},
+            #{refundReason},
+            #{refundReasonType},
+            #{proofMaterialUrl},
+            #{isForceMajeure},
+            #{penaltyAmount},
+            #{refundDetail},
+            #{status},
+            #{paymentTime},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+    
+    <!-- 根据预约ID查询支付记录 -->
+    <select id="findByBookingId" parameterType="java.lang.Long" resultMap="PaymentRecordResultMap">
+        SELECT * FROM payment_record WHERE booking_id = #{bookingId} ORDER BY created_at DESC
+    </select>
+    
+    <!-- 根据ID查询支付记录 -->
+    <select id="findById" parameterType="java.lang.Long" resultMap="PaymentRecordResultMap">
+        SELECT * FROM payment_record WHERE id = #{id}
+    </select>
+    
+    <!-- 根据预约ID查询最新的支付记录 -->
+    <select id="findLatestByBookingId" parameterType="java.lang.Long" resultMap="PaymentRecordResultMap">
+        SELECT * FROM payment_record WHERE booking_id = #{bookingId} ORDER BY created_at DESC LIMIT 1
+    </select>
+    
+    <!-- 更新支付状态 -->
+    <update id="updateStatus" parameterType="java.util.Map">
+        UPDATE payment_record 
+        SET status = #{status}, updated_at = NOW() 
+        WHERE id = #{id}
+    </update>
+
+    <!-- 查询待审核的退款记录 -->
+    <select id="findPendingRefunds" resultMap="PaymentRecordResultMap">
+        SELECT * FROM payment_record WHERE status = 3 ORDER BY created_at DESC
+    </select>
+
+</mapper>

@@ -1,6 +1,7 @@
 package com.example.controller;
 
 import com.example.dto.ApiResponse;
+import com.example.dto.PropertySearchRequest;
 import com.example.entity.Property;
 import com.example.service.PropertyService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +44,20 @@ public class PropertyController {
         try {
             Property property = propertyService.getPropertyById(id);
             return ResponseEntity.ok(ApiResponse.success("获取房源详情成功", property));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
+
+    /**
+     * 搜索房源
+     * POST /api/properties/search
+     */
+    @PostMapping("/search")
+    public ResponseEntity<ApiResponse<List<Property>>> searchProperties(@RequestBody PropertySearchRequest request) {
+        try {
+            List<Property> list = propertyService.searchProperties(request);
+            return ResponseEntity.ok(ApiResponse.success("搜索房源成功", list));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
         }

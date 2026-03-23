@@ -60,10 +60,12 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // 允许所有预检请求（OPTIONS）直接通过，用于跨域
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                // 允许注册、登录和房源查询接口无需认证（游客也可访问房源列表和详情）
+                // 允许注册、登录、发送验证码和房源查询接口无需认证（游客也可访问房源列表和详情）
                 .requestMatchers(
                         "/api/auth/register",
                         "/api/auth/login",
+                        "/api/auth/send-code",
+                        "/api/auth/send-email-code",
                         "/api/properties",
                         "/api/properties/**"
                 ).permitAll()

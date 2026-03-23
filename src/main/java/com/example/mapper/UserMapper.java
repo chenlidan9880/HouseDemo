@@ -3,6 +3,8 @@ package com.example.mapper;
 import com.example.entity.User;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 
 /**
  * 用户 MyBatis Mapper
@@ -38,4 +40,10 @@ public interface UserMapper {
     
     /** 更新用户信息 */
     int updateUser(User user);
+    
+    /** 查询所有管理员用户 */
+    List<User> findAdmins();
+
+    /** 查询所有用户（用于数据导出） */
+    List<User> selectAllForExport(@Param("userType") Integer userType, @Param("status") Integer status);
 }

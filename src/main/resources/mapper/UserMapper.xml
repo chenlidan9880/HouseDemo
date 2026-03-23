@@ -135,6 +135,33 @@
         WHERE id = #{id}
     </update>
 
+    <!-- 查询所有管理员用户 -->
+    <select id="findAdmins" resultMap="UserResultMap">
+        SELECT
+            id, username, email, phone, password,
+            real_name, id_card, avatar, gender,
+            birthday, user_type, status, created_at, updated_at
+        FROM user
+        WHERE user_type = 3
+    </select>
+
+    <!-- 查询所有用户（用于数据导出） -->
+    <select id="selectAllForExport" resultMap="UserResultMap">
+        SELECT
+            id, username, email, phone, password,
+            real_name, id_card, avatar, gender,
+            birthday, user_type, status, created_at, updated_at
+        FROM user
+        WHERE 1=1
+        <if test="userType != null">
+            AND user_type = #{userType}
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        ORDER BY created_at DESC
+    </select>
+
 </mapper>
 
 

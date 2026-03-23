@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.mapper.BookingMapper">
+    <!-- 插入预约记录 -->
+    <insert id="insertBooking" parameterType="com.example.entity.Booking" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO booking (
+            guest_id, property_id, check_in, check_out, guest_count, 
+            status, total_amount, paid_amount, created_at, updated_at
+        ) VALUES (
+            #{guestId}, #{propertyId}, #{checkIn}, #{checkOut}, #{guestCount}, 
+            #{status}, #{totalAmount}, #{paidAmount}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <!-- 根据ID查询预约 -->
+    <select id="findById" parameterType="java.lang.Long" resultType="com.example.entity.Booking">
+        SELECT * FROM booking WHERE id = #{id}
+    </select>
+
+    <!-- 根据用户ID查询预约列表 -->
+    <select id="findByGuestId" parameterType="java.lang.Long" resultType="com.example.entity.Booking">
+        SELECT * FROM booking WHERE guest_id = #{guestId} ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据房源ID查询预约列表 -->
+    <select id="findByPropertyId" parameterType="java.lang.Long" resultType="com.example.entity.Booking">
+        SELECT * FROM booking WHERE property_id = #{propertyId} ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据房东ID查询预约列表 -->
+    <select id="findByOwnerId" parameterType="java.lang.Long" resultType="com.example.entity.Booking">
+        SELECT b.* FROM booking b
+        LEFT JOIN property p ON b.property_id = p.id
+        WHERE p.owner_id = #{ownerId}
+        ORDER BY b.created_at DESC
+    </select>
+
+    <!-- 更新预约状态 -->
+    <update id="updateStatus" parameterType="java.util.Map">
+        UPDATE booking SET 
+            status = #{status}, 
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新预约支付信息 -->
+    <update id="updatePayment" parameterType="java.util.Map">
+        UPDATE booking SET 
+            paid_amount = #{paidAmount}, 
+            status = #{status}, 
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 检查日期冲突 -->
+    <select id="checkDateConflict" parameterType="java.util.Map" resultType="java.lang.Integer">
+        <![CDATA[
+        SELECT COUNT(*) FROM booking
+        WHERE property_id = #{propertyId}
+        AND status NOT IN (4) -- 排除已取消的订单
+        AND (
+            (check_in <= #{checkOut} AND check_out >= #{checkIn})
+        )
+        ]]>
+    </select>
+
+    <!-- 查询预约详情（包含房源和用户信息） -->
+    <select id="findDetailById" parameterType="java.lang.Long" resultType="com.example.dto.BookingResponse">
+        SELECT 
+            b.id, b.guest_id, b.property_id, b.check_in, b.check_out, b.guest_count, 
+            b.status, b.total_amount, b.paid_amount, b.created_at, b.updated_at,
+            p.title AS propertyTitle, p.owner_id AS ownerId,
+            u.username AS ownerUsername
+        FROM booking b
+        LEFT JOIN property p ON b.property_id = p.id
+        LEFT JOIN user u ON p.owner_id = u.id
+        WHERE b.id = #{id}
+    </select>
+
+    <!-- 查询待确认的预约 -->
+    <select id="findPendingBookings" resultType="com.example.entity.Booking">
+        SELECT * FROM booking WHERE status = 0
+    </select>
+
+    <!-- 查询所有订单（用于数据导出） -->
+    <select id="selectAllForExport" resultType="com.example.entity.Booking">
+        SELECT * FROM booking
+        WHERE 1=1
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        <if test="startDate != null">
+            AND created_at >= #{startDate}
+        </if>
+        <if test="endDate != null">
+            AND created_at &lt;= #{endDate}
+        </if>
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 统计订单总数 -->
+    <select id="countAll" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM booking
+    </select>
+
+    <!-- 统计订单总金额 -->
+    <select id="sumTotalAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_amount), 0) FROM booking WHERE status != 5
+    </select>
+
+    <!-- 按日期统计订单数 -->
+    <select id="countByDate" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM booking WHERE DATE(created_at) = #{date}
+    </select>
+
+    <!-- 按日期统计订单金额 -->
+    <select id="sumAmountByDate" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_amount), 0) FROM booking WHERE DATE(created_at) = #{date} AND status != 5
+    </select>
+
+    <!-- 按状态统计订单数 -->
+    <select id="countByStatus" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM booking WHERE status = #{status}
+    </select>
+
+</mapper>
