@@ -93,27 +93,18 @@ public class UserService {
             throw new BusinessException("密码长度至少6位");
         }
 
-        // 5. 生成用户名（如果未提供）
-        String username = request.getUsername();
-        if (username == null || username.trim().isEmpty()) {
-            // 优先使用邮箱前缀，否则使用手机号后8位
-            if (useEmail) {
-                String emailPrefix = request.getEmail().split("@")[0];
-                username = "user_" + emailPrefix;
-            } else {
-                username = "user_" + request.getPhone().substring(3);
-            }
+        // 5. 直接使用手机号或邮箱作为账号（username）
+        // 手机号注册：username=手机号，邮箱注册：username=邮箱
+        String username;
+        if (usePhone) {
+            username = request.getPhone();
+        } else {
+            username = request.getEmail();
         }
 
-        // 6. 验证用户名格式
-        if (!USERNAME_PATTERN.matcher(username).matches()) {
-            throw new BusinessException("用户名格式不正确，应为3-20位字母、数字或下划线");
-        }
-
-        // 7. 检查用户名是否已存在
+        // 6. 检查账号是否已存在（防止重复注册）
         if (userMapper.countByUsername(username) > 0) {
-            // 如果生成的用户名已存在，添加随机数
-            username = username + "_" + System.currentTimeMillis() % 10000;
+            throw new BusinessException("该账号已存在");
         }
 
         // 8. 验证用户类型（只能注册为租客或房东，不能注册为管理员）
@@ -126,8 +117,13 @@ public class UserService {
         User user = new User();
         user.setUsername(username);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setEmail(request.getEmail());
         user.setPhone(request.getPhone());
+        // 如果未提供邮箱，使用默认邮箱格式：手机号@homestay.local
+        if (useEmail) {
+            user.setEmail(request.getEmail());
+        } else {
+            user.setEmail(request.getPhone() + "@homestay.local");
+        }
         user.setUserType(userType);
         user.setStatus(1); // 正常状态
 

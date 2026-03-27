@@ -10,6 +10,7 @@ public class ChatSessionDTO {
     private String userName;       // 对方用户名
     private String userAvatar;     // 对方头像
     private String lastMessage;    // 最后一条消息内容
+    private String messageContent; // 所有消息内容
     private LocalDateTime lastMessageTime; // 最后一条消息时间
     private Integer unreadCount;   // 未读消息数量
     private Long propertyId;       // 关联房源ID
@@ -46,6 +47,14 @@ public class ChatSessionDTO {
 
     public void setLastMessage(String lastMessage) {
         this.lastMessage = lastMessage;
+    }
+
+    public String getMessageContent() {
+        return messageContent;
+    }
+
+    public void setMessageContent(String messageContent) {
+        this.messageContent = messageContent;
     }
 
     public LocalDateTime getLastMessageTime() {

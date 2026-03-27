@@ -167,14 +167,23 @@ public class NotificationService {
         if (type != null && !type.isEmpty() && !"all".equals(type)) {
             return messageMapper.findByReceiverIdAndType(userId, type);
         }
-        return messageMapper.findByReceiverId(userId);
+        // 获取所有消息但过滤掉聊天消息（type为text）
+        List<Message> allMessages = messageMapper.findByReceiverId(userId);
+        return allMessages.stream()
+                .filter(message -> message.getType() == null || !"text".equals(message.getType()))
+                .collect(java.util.stream.Collectors.toList());
     }
 
     /**
      * 获取未读通知数量
      */
     public int getUnreadCount(Long userId) {
-        return messageMapper.countUnreadByReceiverId(userId);
+        // 计算未读通知数量，但排除聊天消息
+        List<Message> allMessages = messageMapper.findByReceiverId(userId);
+        return (int) allMessages.stream()
+                .filter(message -> message.getStatus() == 0)
+                .filter(message -> message.getType() == null || !"text".equals(message.getType()))
+                .count();
     }
 
     /**
@@ -195,7 +204,13 @@ public class NotificationService {
      * 标记所有通知为已读
      */
     public void markAllAsRead(Long userId) {
-        messageMapper.markAllAsReadByUserId(userId);
+        // 只标记非聊天消息为已读
+        List<Message> allMessages = messageMapper.findByReceiverId(userId);
+        for (Message message : allMessages) {
+            if (message.getStatus() == 0 && (message.getType() == null || !"text".equals(message.getType()))) {
+                messageMapper.updateStatus(message.getId(), 1);
+            }
+        }
     }
 
     /**

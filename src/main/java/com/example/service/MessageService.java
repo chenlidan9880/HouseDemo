@@ -61,6 +61,10 @@ public class MessageService {
         message.setPropertyId(propertyId);
         message.setContent(content);
         message.setStatus(0); // 0-未读
+        message.setType("text"); // 消息类型：text
+        message.setRelatedId(null);
+        message.setRelatedType(null);
+        message.setTitle(null);
 
         int rows = messageMapper.insertMessage(message);
         if (rows <= 0 || message.getId() == null) {
@@ -101,6 +105,10 @@ public class MessageService {
         message.setPropertyId(propertyId);
         message.setContent(content);
         message.setStatus(0); // 0-未读
+        message.setType("text"); // 消息类型：text
+        message.setRelatedId(null);
+        message.setRelatedType(null);
+        message.setTitle(null);
 
         int rows = messageMapper.insertMessage(message);
         if (rows <= 0 || message.getId() == null) {
@@ -131,19 +139,35 @@ public class MessageService {
         // 获取所有与当前用户相关的消息
         List<Message> allMessages = messageMapper.findAllByUserId(userId);
         
-        // 按对方用户ID分组，获取每个会话的最后一条消息
+        // 按对方用户ID分组，获取每个会话的最后一条消息和所有消息内容
         Map<Long, ChatSessionDTO> sessionMap = new HashMap<>();
+        Map<Long, StringBuilder> messageContentMap = new HashMap<>();
         
         for (Message message : allMessages) {
+            // 跳过sender_id为null的消息（系统消息等）
+            if (message.getSenderId() == null) {
+                continue;
+            }
+            
             Long partnerId = message.getSenderId().equals(userId) ? 
                 message.getReceiverId() : message.getSenderId();
             
+            // 累积消息内容
+            StringBuilder contentBuilder = messageContentMap.getOrDefault(partnerId, new StringBuilder());
+            if (contentBuilder.length() > 0) {
+                contentBuilder.append(" ");
+            }
+            contentBuilder.append(message.getContent());
+            messageContentMap.put(partnerId, contentBuilder);
+            
             ChatSessionDTO session = sessionMap.get(partnerId);
-            if (session == null || message.getCreatedAt().isAfter(session.getLastMessageTime())) {
+            if (session == null || 
+                (message.getCreatedAt() != null && session.getLastMessageTime() != null && 
+                 message.getCreatedAt().isAfter(session.getLastMessageTime()))) {
                 session = new ChatSessionDTO();
                 session.setUserId(partnerId);
                 session.setLastMessage(message.getContent());
-                session.setLastMessageTime(message.getCreatedAt());
+                session.setLastMessageTime(message.getCreatedAt() != null ? message.getCreatedAt() : java.time.LocalDateTime.now());
                 session.setPropertyId(message.getPropertyId());
                 
                 // 获取对方用户信息
@@ -165,6 +189,15 @@ public class MessageService {
             }
         }
         
+        // 设置每个会话的所有消息内容
+        for (Map.Entry<Long, ChatSessionDTO> entry : sessionMap.entrySet()) {
+            Long partnerId = entry.getKey();
+            StringBuilder contentBuilder = messageContentMap.get(partnerId);
+            if (contentBuilder != null) {
+                entry.getValue().setMessageContent(contentBuilder.toString());
+            }
+        }
+        
         // 计算每个会话的未读消息数量
         for (Map.Entry<Long, ChatSessionDTO> entry : sessionMap.entrySet()) {
             Long partnerId = entry.getKey();
@@ -174,7 +207,11 @@ public class MessageService {
         
         // 转换为列表并按最后消息时间排序
         List<ChatSessionDTO> sessions = new ArrayList<>(sessionMap.values());
-        sessions.sort((a, b) -> b.getLastMessageTime().compareTo(a.getLastMessageTime()));
+        sessions.sort((a, b) -> {
+            java.time.LocalDateTime timeA = a.getLastMessageTime() != null ? a.getLastMessageTime() : java.time.LocalDateTime.MIN;
+            java.time.LocalDateTime timeB = b.getLastMessageTime() != null ? b.getLastMessageTime() : java.time.LocalDateTime.MIN;
+            return timeB.compareTo(timeA);
+        });
         
         return sessions;
     }

@@ -19,13 +19,29 @@ public class CustomUserDetailsService implements UserDetailsService {
     private UserMapper userMapper;
 
     @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        if (username == null || username.trim().isEmpty()) {
-            throw new UsernameNotFoundException("用户名为空");
+    public UserDetails loadUserByUsername(String account) throws UsernameNotFoundException {
+        if (account == null || account.trim().isEmpty()) {
+            throw new UsernameNotFoundException("账号为空");
         }
-        User user = userMapper.findByUsername(username.trim());
+        
+        User user = null;
+        String trimmedAccount = account.trim();
+        
+        // 1. 先按用户名查询
+        user = userMapper.findByUsername(trimmedAccount);
+        
+        // 2. 没找到，按手机号查询（判断是否为手机号格式）
+        if (user == null && trimmedAccount.matches("^1[3-9]\\d{9}$")) {
+            user = userMapper.findByPhone(trimmedAccount);
+        }
+        
+        // 3. 没找到，按邮箱查询（判断是否为邮箱格式）
+        if (user == null && trimmedAccount.contains("@")) {
+            user = userMapper.findByEmail(trimmedAccount);
+        }
+        
         if (user == null) {
-            throw new UsernameNotFoundException("用户不存在: " + username);
+            throw new UsernameNotFoundException("用户不存在，请检查账号是否正确: " + account);
         }
         return new CustomUserDetails(user);
     }
